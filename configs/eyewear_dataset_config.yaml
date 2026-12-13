@@ -1,0 +1,149 @@
+dataset:
+  n: 24
+  output_dir: eyewear_dataset
+  seed: 17
+backend: minimax
+model:
+  width: 1024
+  height: 1024
+api_model:
+  size: 1024x1024
+postprocess:
+  passport_crop: false
+  haar_check: false
+accessory:
+  name: eyewear
+  mode: table-isometric
+  attributes:
+    eyewear_type:
+      optical: everyday eyeglasses
+      sunglasses: sunglasses
+    lens_shape:
+      round: circular lenses
+      oval: oval lenses
+      rectangular: wide rectangular lenses
+      square: square lenses with softly rounded corners
+      panto: rounded panto lenses with a softly flattened upper edge
+      wayfarer: trapezoidal wayfarer lenses
+      cat_eye: cat-eye lenses with upswept outer corners
+      aviator: teardrop-shaped aviator lenses
+    frame_construction:
+      full_rim: a full rim around each lens
+      semi_rimless: a semi-rimless frame with a thin upper rim
+      rimless: a rimless design with the bridge and temples mounted directly to the lenses
+    frame_material:
+      acetate: cellulose acetate
+      nylon: lightweight molded nylon
+      steel: stainless steel
+      titanium: titanium
+    frame_color:
+      black: a matte black finish
+      navy: a deep navy finish
+      burgundy: a dark burgundy finish
+      tortoiseshell: a mottled amber and brown tortoiseshell finish
+      translucent_clear: a transparent colorless finish
+      translucent_amber: a translucent honey-amber finish
+      silver: a brushed silver finish
+      gunmetal: a dark gunmetal finish
+      gold: a warm gold finish
+    lens_finish:
+      clear: a clear, untinted finish with subtle reflections
+      smoke: a uniform smoke-gray tint
+      brown: a warm brown tint
+      green: a dark olive-green tint
+      brown_gradient: a brown gradient that fades from dark at the top to lighter at the bottom
+      blue_mirror: a blue mirrored finish
+  rules:
+  - when:
+      eyewear_type:
+      - optical
+    allow:
+      lens_finish:
+      - clear
+  - when:
+      eyewear_type:
+      - sunglasses
+    allow:
+      lens_finish:
+      - smoke
+      - brown
+      - green
+      - brown_gradient
+      - blue_mirror
+  - when:
+      lens_shape:
+      - wayfarer
+      - cat_eye
+    allow:
+      frame_construction:
+      - full_rim
+  - when:
+      lens_shape:
+      - wayfarer
+    allow:
+      frame_material:
+      - acetate
+      - nylon
+  - when:
+      lens_shape:
+      - aviator
+    allow:
+      frame_construction:
+      - full_rim
+      frame_material:
+      - steel
+      - titanium
+  - when:
+      frame_construction:
+      - semi_rimless
+      - rimless
+    allow:
+      frame_material:
+      - steel
+      - titanium
+  - when:
+      frame_material:
+      - acetate
+    allow:
+      frame_color:
+      - black
+      - navy
+      - burgundy
+      - tortoiseshell
+      - translucent_clear
+      - translucent_amber
+  - when:
+      frame_material:
+      - nylon
+    allow:
+      frame_color:
+      - black
+      - navy
+      - burgundy
+  - when:
+      frame_material:
+      - steel
+      - titanium
+    allow:
+      frame_color:
+      - black
+      - silver
+      - gunmetal
+      - gold
+  description: One pair of {eyewear_type} with {lens_shape}. The frame has {frame_construction} and uses {frame_material}
+    with {frame_color}. Use {lens_finish} on both lenses.
+  metadata_templates:
+    reference_kind: eyewear
+    appearance_description: '{description}'
+  views:
+    table-isometric:
+      prompt: Photorealistic catalog product photo. {description} The glasses rest on a clean, light matte wooden tabletop
+        with subtle grain, both lenses facing upward and the two temples folded underneath. Show an isometric three-quarter
+        view from the front-left with nearly orthographic perspective and a camera elevation of roughly 35 degrees relative
+        to the tabletop. Place the glasses diagonally across the square image and show both lenses, the bridge, the frame
+        depth, and the complete outline, with ample margins. Use soft diffuse light, natural contact shadows, and controlled
+        reflections that keep the lens finish visible. Show the tabletop across the entire image. No other objects, person,
+        hands, case, logos, text, or watermarks.
+  modes:
+    table-isometric:
+    - table-isometric

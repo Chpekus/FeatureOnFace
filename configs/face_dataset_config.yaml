@@ -1,0 +1,116 @@
+dataset:
+  n: 260
+  output_dir: faces_dataset
+  seed: 17
+backend: minimax
+postprocess:
+  passport_crop: true
+  haar_check: true
+model:
+  id: black-forest-labs/FLUX.2-klein-4B
+  width: 768
+  height: 992
+  steps: 6
+  guidance_scale: 1.0
+  quantize_4bit: true
+  cpu_offload: true
+  local_files_only: true
+  max_attempts: 3
+api_model:
+  id: minimax-h3-image
+  base_url: https://litellm.ai.ict.nsc.ru/v1
+  api_key_env: LITELLM_API_KEY
+  timeout_seconds: 120
+  size: 768x992
+  max_attempts: 3
+demographics:
+  sexes:
+    male: man
+    female: woman
+  ethnicities:
+  - Russian
+  - Belarusian
+  - Ukrainian
+  - Dagestani
+  - Volga Tatar
+  - Udmurt
+  - Chuvash
+  - Bashkir
+  - Mari
+  - Turkmen
+  - Tajik
+  - Komi
+  - Komi-Permyak
+  - Karelian
+  - Uzbek
+  age_groups:
+  - label: 18-24
+    min: 18
+    max: 24
+  - label: 25-34
+    min: 25
+    max: 34
+  - label: 35-44
+    min: 35
+    max: 44
+  - label: 45-54
+    min: 45
+    max: 54
+  - label: 55-64
+    min: 55
+    max: 64
+appearance:
+  hair_style_by_sex:
+    male:
+    - classic short scissor cut
+    - short hair with a simple side part
+    - even-length buzz cut
+    - short crew cut with evenly clipped sides
+    - short hair combed forward with a simple fringe
+    - neatly trimmed short curly hair
+    female:
+    - classic chin-length bob
+    - shoulder-length straight hair with a center part
+    - shoulder-length hair with straight bangs
+    - hair tied in a low ponytail
+    - hair gathered into a simple low bun
+    - single braid tucked behind one shoulder
+    - short haircut with a side part
+    - loosely worn shoulder-length wavy hair
+  hair_color:
+  - black
+  - dark brown
+  - light brown
+  - blond
+  - auburn
+  - gray
+  face_shape:
+  - oval
+  - round
+  - square
+  - oblong
+  - heart-shaped
+  - diamond-shaped
+  eye_color:
+  - dark brown
+  - brown
+  - hazel
+  - gray
+  expression:
+  - neutral expression
+  facial_hair_by_sex:
+    male:
+    - clean-shaven
+    - clean-shaven
+    - light stubble
+    - short neat beard
+    - neatly trimmed mustache
+    - short beard and mustache
+    female:
+    - no facial hair
+prompt:
+  prefix: 'Studio ID headshot of one fictional person. '
+  suffix: Vertical head-and-shoulders portrait, centered, facing the camera, mouth closed, both eyes open. Plain dark shirt,
+    even lighting, natural skin texture. Seamless pure white background fills the frame to all four edges. Show the entire
+    hairstyle and upper shoulders, with empty white space above and on both sides of the head. No hat, glasses, shadows, borders,
+    markings or text.

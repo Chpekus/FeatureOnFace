@@ -1,0 +1,14 @@
+шарф:
+  name: Шарф
+  columns:
+  - scarf_name
+  - material
+  - length
+  template: Use {image} as a reference of scarf. Надень его на шею человека. Он из {material}, длина равна - {length}.
+серьги:
+  name: серьги
+  columns:
+  - type_seregi
+  - material
+  - form
+  template: Use {image} as a reference. Вставь в ухо {type_seregi}

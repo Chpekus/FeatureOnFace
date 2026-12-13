@@ -1,0 +1,206 @@
+dataset:
+  n: 30
+  output_dir: skin_features_dataset
+  seed: 17
+backend: minimax
+model:
+  width: 1024
+  height: 1024
+api_model:
+  size: 1024x1024
+postprocess:
+  passport_crop: false
+  haar_check: false
+accessory:
+  name: skin_feature
+  mode: anatomical-crop
+  attributes:
+    feature_type:
+      scar: fully healed scar
+      birthmark: natural birthmark
+      mole: natural mole
+    anatomical_region:
+      cheek: cheek skin between the cheekbone and jaw
+      temple: temple skin beside the outer eyebrow
+      forehead: forehead skin above the eyebrow line
+      under_eye: upper cheek skin immediately below the lower eyelid
+      nose_side: skin on the outer sidewall of the nose
+      nose_bridge: skin over the nasal bridge
+      chin: chin skin below the lower lip
+      jawline: skin along the lower jawline
+    side:
+      left: on the person's left side (viewer’s right in a frontal view)
+      right: on the person's right side (viewer’s left in a frontal view)
+      center: on the facial midline
+    shape:
+    - linear
+    - curved
+    - round
+    - oval
+    - irregular
+    color:
+    - pale
+    - faint pink
+    - tan
+    - light brown
+    - medium brown
+    - dark brown
+    - muted reddish purple
+    size_mm:
+    - '2'
+    - '3'
+    - '4'
+    - '6'
+    - '8'
+    - '12'
+    - '16'
+    - '22'
+    - '30'
+    relief:
+    - flat
+    - slightly raised
+    - slightly indented
+    edge:
+      defined: well-defined edges
+      soft: softly blending edges
+      diffuse: diffuse edges
+    orientation:
+      none: non-directional
+      horizontal: horizontal
+      vertical: vertical
+      diagonal: diagonal
+    max_face_coverage_pct:
+      '20': The scar covers at most 20% of the skin area of the full face.
+      not_applicable: Keep the feature true to its stated size.
+  rules:
+  - when:
+      feature_type:
+      - scar
+    allow:
+      shape:
+      - linear
+      - curved
+      - irregular
+      color:
+      - pale
+      - faint pink
+      - light brown
+      size_mm:
+      - '6'
+      - '8'
+      - '12'
+      - '16'
+      - '22'
+      - '30'
+      edge:
+      - defined
+      - soft
+      orientation:
+      - horizontal
+      - vertical
+      - diagonal
+      max_face_coverage_pct:
+      - '20'
+  - when:
+      feature_type:
+      - birthmark
+    allow:
+      shape:
+      - round
+      - oval
+      - irregular
+      color:
+      - faint pink
+      - tan
+      - light brown
+      - medium brown
+      - muted reddish purple
+      size_mm:
+      - '4'
+      - '6'
+      - '8'
+      - '12'
+      - '16'
+      - '22'
+      - '30'
+      relief:
+      - flat
+      orientation:
+      - none
+      max_face_coverage_pct:
+      - not_applicable
+  - when:
+      feature_type:
+      - mole
+    allow:
+      shape:
+      - round
+      - oval
+      color:
+      - tan
+      - light brown
+      - medium brown
+      - dark brown
+      size_mm:
+      - '2'
+      - '3'
+      - '4'
+      - '6'
+      relief:
+      - flat
+      - slightly raised
+      edge:
+      - defined
+      - soft
+      orientation:
+      - none
+      max_face_coverage_pct:
+      - not_applicable
+  - when:
+      anatomical_region:
+      - cheek
+      - temple
+      - under_eye
+      - nose_side
+      - jawline
+    allow:
+      side:
+      - left
+      - right
+  - when:
+      anatomical_region:
+      - nose_bridge
+    allow:
+      side:
+      - center
+  - when:
+      anatomical_region:
+      - under_eye
+      - nose_side
+      - nose_bridge
+    allow:
+      size_mm:
+      - '2'
+      - '3'
+      - '4'
+      - '6'
+      - '8'
+      - '12'
+  description: One {feature_type}. Its outline is {shape} and its color is {color}. Its longest dimension is about {size_mm}
+    mm. The feature is {relief} with {edge}. Its orientation is {orientation}. {max_face_coverage_pct}
+  metadata_templates:
+    reference_kind: skin_feature
+    feature_count: '1'
+    appearance_description: '{description}'
+    placement_description: '{anatomical_region}, {side}.'
+  views:
+    anatomical-crop:
+      prompt: Photorealistic close-up of a local area of a fictional adult person's face. Crop to the {anatomical_region},
+        {side}. {description} Apply any stated coverage limit to the visible facial skin in this close-up as well. Show the
+        complete feature and enough surrounding skin and adjacent anatomy to identify its location. Keep a near-frontal camera
+        position and preserve realistic pores, skin texture, and proportions. Use soft even light and sharp focus on the feature.
+        Show intact skin with one distinct target feature, no full face, blood, fresh wounds, jewelry, labels, or graphic
+        overlays.
+  modes:
+    anatomical-crop:
+    - anatomical-crop

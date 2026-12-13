@@ -1,0 +1,12 @@
+[project]
+name = "compose-gui-v2"
+version = "0.1.0"
+description = "Desktop interface for composing portraits with accessory references"
+requires-python = ">=3.10"
+dependencies = [
+    "hydra-core>=1.3.2,<1.4",
+    "opencv-python-headless>=4.8,<5",
+    "Pillow",
+    "PySide6-Essentials",
+    "python-dotenv",
+]

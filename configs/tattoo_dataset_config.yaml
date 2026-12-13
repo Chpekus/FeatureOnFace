@@ -1,0 +1,257 @@
+dataset:
+  n: 24
+  output_dir: face_tattoos_dataset
+  seed: 17
+backend: minimax
+model:
+  width: 1024
+  height: 1024
+api_model:
+  size: 1024x1024
+postprocess:
+  passport_crop: false
+  haar_check: false
+accessory:
+  name: face_tattoo
+  mode: face-tattoo
+  attributes:
+    coverage_tier:
+      small: small
+      medium: medium-sized
+      large: large
+      full_face: dense, full-face
+    anatomical_region:
+      temple: temple skin beside the outer eyebrow
+      under_eye: upper cheek skin beneath the outer corner of the eye
+      cheek: cheek skin between the cheekbone and jaw
+      forehead: forehead above the eyebrows
+      chin: chin below the lower lip
+      jawline: skin along the lower jawline
+      lower_face: lower face across the chin and lower cheeks
+      half_face: one side of the face across its forehead, cheek, and jawline
+      multiple_regions: several connected facial areas across the forehead, cheeks, and chin
+      whole_face: the entire face, including the forehead, temples, cheeks, nose, jawline, and chin
+    side:
+      left: on the person's left side (viewer’s right in a frontal view)
+      right: on the person's right side (viewer’s left in a frontal view)
+      center: centered on the facial midline
+      both: across both sides of the face
+    target_face_coverage_pct:
+    - '1'
+    - '3'
+    - '5'
+    - '8'
+    - '12'
+    - '18'
+    - '25'
+    - '40'
+    - '50'
+    - '60'
+    - '90'
+    - '95'
+    - '100'
+    style:
+      fine_line: fine-line
+      geometric: geometric
+      ornamental: ornamental
+      blackwork: blackwork
+      illustrative: illustrative
+      dotwork: dotwork
+    motif:
+      small_symbol: a simple abstract symbol
+      botanical: a botanical sprig
+      curves: curved ornamental lines
+      geometric_forms: interlocking geometric forms
+      stippled: a stippled abstract pattern
+      layered_botanical: layered botanical shapes
+      ornamental_network: a connected network of ornamental lines and shapes
+      dense_bands: bold bands and densely filled patterns
+    ink_color:
+      black: black ink
+      charcoal: charcoal-gray ink
+      deep_blue: deep blue ink
+      red_accents: black ink with muted red accents
+      muted_multicolor: muted multicolor ink
+    ink_density:
+    - light
+    - medium
+    - dense
+    framing:
+      local_crop: Show a photorealistic close-up of the specified facial area. Include the entire design and enough surrounding
+        anatomy to identify the placement. Keep the rest of the face largely outside the frame.
+      full_face: Show the person's complete face in a photorealistic frontal view. Keep the whole forehead, both temples,
+        cheeks, and chin fully in frame.
+  rules:
+  - when:
+      coverage_tier:
+      - small
+    allow:
+      anatomical_region:
+      - temple
+      - under_eye
+      - cheek
+      - forehead
+      - chin
+      - jawline
+      target_face_coverage_pct:
+      - '1'
+      - '3'
+      - '5'
+      style:
+      - fine_line
+      - geometric
+      - ornamental
+      - illustrative
+      - dotwork
+      motif:
+      - small_symbol
+      - botanical
+      - curves
+      - geometric_forms
+      - stippled
+      ink_density:
+      - light
+      - medium
+      framing:
+      - local_crop
+  - when:
+      coverage_tier:
+      - medium
+    allow:
+      anatomical_region:
+      - cheek
+      - forehead
+      - jawline
+      - lower_face
+      target_face_coverage_pct:
+      - '8'
+      - '12'
+      - '18'
+      motif:
+      - botanical
+      - curves
+      - geometric_forms
+      - stippled
+      - layered_botanical
+      - ornamental_network
+      framing:
+      - local_crop
+  - when:
+      coverage_tier:
+      - large
+    allow:
+      anatomical_region:
+      - half_face
+      - multiple_regions
+      target_face_coverage_pct:
+      - '25'
+      - '40'
+      - '50'
+      - '60'
+      style:
+      - geometric
+      - ornamental
+      - blackwork
+      - illustrative
+      - dotwork
+      motif:
+      - geometric_forms
+      - layered_botanical
+      - ornamental_network
+      - dense_bands
+      ink_density:
+      - medium
+      - dense
+      framing:
+      - full_face
+  - when:
+      coverage_tier:
+      - full_face
+    allow:
+      anatomical_region:
+      - whole_face
+      target_face_coverage_pct:
+      - '90'
+      - '95'
+      - '100'
+      style:
+      - geometric
+      - ornamental
+      - blackwork
+      - illustrative
+      motif:
+      - geometric_forms
+      - layered_botanical
+      - ornamental_network
+      - dense_bands
+      ink_density:
+      - dense
+      framing:
+      - full_face
+  - when:
+      anatomical_region:
+      - temple
+      - under_eye
+    allow:
+      side:
+      - left
+      - right
+      target_face_coverage_pct:
+      - '1'
+      - '3'
+  - when:
+      anatomical_region:
+      - cheek
+      - jawline
+      - half_face
+    allow:
+      side:
+      - left
+      - right
+  - when:
+      anatomical_region:
+      - forehead
+      - chin
+    allow:
+      side:
+      - left
+      - right
+      - center
+  - when:
+      anatomical_region:
+      - lower_face
+      - multiple_regions
+      - whole_face
+    allow:
+      side:
+      - both
+  - when:
+      anatomical_region:
+      - half_face
+    allow:
+      target_face_coverage_pct:
+      - '25'
+      - '40'
+      - '50'
+  - when:
+      style:
+      - blackwork
+    allow:
+      ink_color:
+      - black
+      - charcoal
+  description: One {coverage_tier} facial tattoo in a {style} style, featuring {motif}. It uses {ink_color} with {ink_density}
+    density. The design covers about {target_face_coverage_pct}% of the facial skin suitable for tattooing. Keep the eyes,
+    lips, and inside of the nostrils clear. The ink appears healed and integrated into the skin with natural pore texture.
+  metadata_templates:
+    reference_kind: face_tattoo
+    appearance_description: '{description}'
+    placement_description: '{anatomical_region}, {side}.'
+  views:
+    face-tattoo:
+      prompt: A fictional adult with a facial tattoo on {anatomical_region}, {side}. {description} {framing} Use soft even
+        light, sharp detail on the tattoo, realistic skin, and a neutral expression wherever it is visible. Show the design
+        on the skin, with no text, captions, makeup overlays, accessories, or fresh wounds.
+  modes:
+    face-tattoo:
+    - face-tattoo

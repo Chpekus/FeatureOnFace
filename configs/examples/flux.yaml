@@ -1,0 +1,4 @@
+label: FLUX.2 Klein
+backend: flux
+model:
+  id: black-forest-labs/FLUX.2-klein-4B

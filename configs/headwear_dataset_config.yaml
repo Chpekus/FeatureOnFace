@@ -1,0 +1,336 @@
+dataset:
+  n: 24
+  output_dir: headwear_dataset
+  seed: 17
+backend: minimax
+model:
+  width: 1024
+  height: 1024
+api_model:
+  size: 1024x1024
+  timeout_seconds: 600
+postprocess:
+  passport_crop: false
+  haar_check: false
+accessory:
+  name: headwear
+  mode: isolated
+  attributes:
+    model:
+    - fedora
+    - bucket hat
+    - baseball cap
+    - flat cap
+    - knitted beanie
+    - beret
+    - bandana
+    - Panama hat
+    - cowboy hat
+    - ushanka
+    - straw boater
+    - open-crown sun visor
+    material:
+    - cotton
+    - wool
+    - leather
+    - felt
+    - straw
+    - linen
+    - fur
+    - synthetic fabric
+    color:
+    - white
+    - black
+    - gray
+    - beige
+    - natural tan
+    - brown
+    - red
+    - burgundy
+    - orange
+    - yellow
+    - olive
+    - forest green
+    - royal blue
+    - navy
+    - purple
+    - pink
+    pattern:
+      solid: a solid-color finish
+      checked: a checked pattern
+      striped: a striped pattern
+      camouflage: a camouflage pattern
+      geometric: a geometric pattern
+    decoration:
+      none: no decorative element
+      embroidery: embroidered detailing
+      ribbon: a decorative ribbon band
+      patch: a small sewn-on patch
+      pom-pom: one pom-pom on the crown
+      buckle: a small decorative buckle on the band
+    fit:
+      standard: normally and level
+      tilted: at a slight side tilt
+      low: low over the forehead
+      pushed-back: pushed back slightly with the forehead visible
+  rules:
+  - when:
+      model:
+      - fedora
+    allow:
+      material:
+      - felt
+      - wool
+      - straw
+      - leather
+      pattern:
+      - solid
+      decoration:
+      - none
+      - ribbon
+      - buckle
+      fit:
+      - standard
+      - tilted
+      - pushed-back
+  - when:
+      model:
+      - bucket hat
+    allow:
+      material:
+      - cotton
+      - linen
+      - synthetic fabric
+      decoration:
+      - none
+      - embroidery
+      - patch
+      fit:
+      - standard
+      - low
+      - pushed-back
+  - when:
+      model:
+      - baseball cap
+    allow:
+      material:
+      - cotton
+      - wool
+      - leather
+      - synthetic fabric
+      decoration:
+      - none
+      - embroidery
+      - patch
+      fit:
+      - standard
+      - low
+      - pushed-back
+  - when:
+      model:
+      - flat cap
+    allow:
+      material:
+      - wool
+      - cotton
+      - linen
+      - leather
+      - synthetic fabric
+      pattern:
+      - solid
+      - checked
+      - striped
+      decoration:
+      - none
+      - embroidery
+      fit:
+      - standard
+      - low
+      - pushed-back
+  - when:
+      model:
+      - knitted beanie
+    allow:
+      material:
+      - wool
+      - cotton
+      - synthetic fabric
+      pattern:
+      - solid
+      - striped
+      - geometric
+      decoration:
+      - none
+      - embroidery
+      - patch
+      - pom-pom
+      fit:
+      - standard
+      - low
+      - pushed-back
+  - when:
+      model:
+      - beret
+    allow:
+      material:
+      - wool
+      - felt
+      - leather
+      - cotton
+      pattern:
+      - solid
+      decoration:
+      - none
+      - embroidery
+      - patch
+      fit:
+      - standard
+      - tilted
+      - pushed-back
+  - when:
+      model:
+      - bandana
+    allow:
+      material:
+      - cotton
+      - linen
+      - synthetic fabric
+      pattern:
+      - solid
+      - checked
+      - striped
+      - camouflage
+      - geometric
+      decoration:
+      - none
+      - embroidery
+      fit:
+      - standard
+      - low
+      - pushed-back
+  - when:
+      model:
+      - Panama hat
+      - straw boater
+    allow:
+      material:
+      - straw
+      pattern:
+      - solid
+      decoration:
+      - none
+      - ribbon
+      fit:
+      - standard
+      - tilted
+      - pushed-back
+  - when:
+      model:
+      - cowboy hat
+    allow:
+      material:
+      - felt
+      - straw
+      - leather
+      pattern:
+      - solid
+      decoration:
+      - none
+      - ribbon
+      - buckle
+      fit:
+      - standard
+      - tilted
+      - pushed-back
+  - when:
+      model:
+      - ushanka
+    allow:
+      material:
+      - fur
+      - wool
+      - leather
+      - synthetic fabric
+      pattern:
+      - solid
+      - checked
+      decoration:
+      - none
+      - patch
+      fit:
+      - standard
+      - low
+  - when:
+      model:
+      - open-crown sun visor
+    allow:
+      material:
+      - cotton
+      - synthetic fabric
+      - leather
+      pattern:
+      - solid
+      - striped
+      - geometric
+      decoration:
+      - none
+      - embroidery
+      - patch
+      fit:
+      - standard
+      - low
+  - when:
+      material:
+      - straw
+    allow:
+      color:
+      - white
+      - beige
+      - natural tan
+      - brown
+      - black
+      pattern:
+      - solid
+      decoration:
+      - none
+      - ribbon
+      - buckle
+  - when:
+      material:
+      - leather
+      - fur
+    allow:
+      pattern:
+      - solid
+      decoration:
+      - none
+      - patch
+      - ribbon
+      - buckle
+  description: One {model}. Its main material is {material}, and {color} is the dominant color. The surface has {pattern}
+    and {decoration}.
+  views:
+    isolated:
+      prompt: Studio catalog product photo. {description} Show only the complete headwear centered on a seamless pure white
+        background, with clear margins around the whole item. No mannequin, person, stand, extra accessory, lettering, or
+        logo.
+    front:
+      prompt: Straight-on front view of a matte neutral display mannequin head wearing the headwear. {description} The headwear
+        sits {fit} on the mannequin. Show the complete headwear and the mannequin head centered on a seamless white background
+        with soft even studio light. No person, hands, other accessories, lettering, or logo.
+    angle45:
+      reference_view: front
+      prompt: Use the attached frontal image as the identity reference. Show the same mannequin wearing exactly the same headwear
+        in a 45-degree three-quarter view, halfway between frontal and profile. Rotate the mannequin and the headwear together
+        45 degrees around the vertical axis. {description} The headwear still sits {fit} on the mannequin. Preserve the visible
+        design, exact material, shape, dominant color, pattern, decoration and its placement from the reference. Keep the
+        full headwear in frame and preserve the seamless white background and studio lighting. A single image of the 45-degree
+        view, with no inset or split screen.
+  modes:
+    isolated:
+    - isolated
+    mannequin-front:
+    - front
+    mannequin-pair:
+    - front
+    - angle45

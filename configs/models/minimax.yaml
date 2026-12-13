@@ -1,0 +1,6 @@
+label: MiniMax H3 Image
+backend: minimax
+api_model:
+  id: minimax-h3-image
+  base_url: https://api.ai.nsc.ru/v1
+  api_key_env: LITELLM_API_KEY

@@ -1,0 +1,390 @@
+dataset:
+  n: 24
+  output_dir: piercing_dataset
+  seed: 17
+backend: minimax
+model:
+  width: 1024
+  height: 1024
+api_model:
+  size: 1024x1024
+postprocess:
+  passport_crop: false
+  haar_check: false
+accessory:
+  name: piercing
+  mode: isolated
+  attributes:
+    placement:
+      nostril: the wing of one nostril and the nearby nose tip, with the jewelry worn on that nostril wing
+      septum: the underside of the nose and the area just above the upper lip, showing the jewelry centered below the nose
+        tip at the septum
+      eyebrow: one eyebrow and the adjacent upper eyelid, with the jewelry worn through the outer eyebrow
+      lip: the lower lip and the small area just below it, with the jewelry worn at the lower lip
+      bridge: the upper nasal bridge and the inner corners of the eyes, showing the two ends of the jewelry on either side
+        of the bridge
+      ear: one external ear in profile, with the jewelry worn on its visible lobe or cartilage
+    quantity:
+    - one
+    - two
+    - three
+    shape:
+    - ring
+    - half ring
+    - horseshoe
+    - curved barbell
+    - straight barbell
+    - spiral
+    - stud
+    material:
+    - steel
+    - titanium
+    - gold
+    - silver
+    - plastic
+    metal_color:
+    - silver-tone
+    - gold-tone
+    - black
+    - bronze-tone
+    - rose gold-tone
+    - iridescent rainbow
+    finish:
+    - polished
+    - matte
+    - satin
+    - chrome-plated
+    thickness:
+    - thin
+    - medium
+    - thick
+    size:
+    - small
+    - medium
+    - large
+    tips:
+      none: no separate exposed tips
+      balls: smooth ball ends
+      cones: short conical ends
+      spikes: pointed spike ends
+      cubes: small cube ends
+      flat discs: flat disc ends
+    decoration:
+      none: no added ornament
+      stone: a small decorative stone
+      crystal: a faceted crystal
+      chain: a short decorative chain connecting two pieces
+      pendant: a small dangling pendant
+    decoration_color:
+      none: no accent color
+      transparent: a clear transparent accent
+      red: a red accent
+      blue: a blue accent
+      green: a green accent
+      purple: a purple accent
+      amber: an amber accent
+      white: a white accent
+      black: a black accent
+      silver-tone: a silver-tone accent
+      gold-tone: a gold-tone accent
+      rose gold-tone: a rose gold-tone accent
+      bronze-tone: a bronze-tone accent
+    symmetry:
+    - symmetric
+    - asymmetric
+  rules:
+  - when:
+      placement:
+      - nostril
+    allow:
+      shape:
+      - ring
+      - half ring
+      - stud
+      thickness:
+      - thin
+      - medium
+      size:
+      - small
+      - medium
+      tips:
+      - none
+      - balls
+      - cones
+      - flat discs
+      decoration:
+      - none
+      - stone
+      - crystal
+      quantity:
+      - one
+      - two
+  - when:
+      placement:
+      - septum
+    allow:
+      shape:
+      - ring
+      - half ring
+      - horseshoe
+      thickness:
+      - thin
+      - medium
+      size:
+      - small
+      - medium
+      tips:
+      - none
+      - balls
+      - cones
+      - flat discs
+      decoration:
+      - none
+      - stone
+      - crystal
+      - pendant
+      quantity:
+      - one
+  - when:
+      placement:
+      - eyebrow
+    allow:
+      shape:
+      - curved barbell
+      - half ring
+      thickness:
+      - thin
+      - medium
+      size:
+      - small
+      - medium
+      tips:
+      - balls
+      - cones
+      - flat discs
+      decoration:
+      - none
+      - stone
+      - crystal
+      quantity:
+      - one
+      - two
+  - when:
+      placement:
+      - lip
+    allow:
+      shape:
+      - ring
+      - half ring
+      - horseshoe
+      - stud
+      thickness:
+      - thin
+      - medium
+      size:
+      - small
+      - medium
+      tips:
+      - none
+      - balls
+      - cones
+      - flat discs
+      decoration:
+      - none
+      - stone
+      - crystal
+      quantity:
+      - one
+      - two
+  - when:
+      placement:
+      - bridge
+    allow:
+      shape:
+      - straight barbell
+      thickness:
+      - thin
+      - medium
+      size:
+      - small
+      - medium
+      tips:
+      - balls
+      - flat discs
+      decoration:
+      - none
+      - stone
+      - crystal
+      symmetry:
+      - symmetric
+      quantity:
+      - one
+  - when:
+      shape:
+      - ring
+      - spiral
+    allow:
+      tips:
+      - none
+  - when:
+      shape:
+      - half ring
+      - horseshoe
+      - curved barbell
+    allow:
+      tips:
+      - balls
+      - cones
+      - spikes
+      - flat discs
+  - when:
+      shape:
+      - straight barbell
+      - stud
+    allow:
+      tips:
+      - balls
+      - cones
+      - spikes
+      - cubes
+      - flat discs
+  - when:
+      shape:
+      - spiral
+    allow:
+      symmetry:
+      - asymmetric
+  - when:
+      material:
+      - gold
+    allow:
+      metal_color:
+      - gold-tone
+      - rose gold-tone
+      finish:
+      - polished
+      - matte
+      - satin
+  - when:
+      material:
+      - silver
+    allow:
+      metal_color:
+      - silver-tone
+      finish:
+      - polished
+      - matte
+      - satin
+  - when:
+      material:
+      - plastic
+    allow:
+      metal_color:
+      - black
+      finish:
+      - polished
+      - matte
+      - satin
+      tips:
+      - none
+      - balls
+      - flat discs
+      - cubes
+  - when:
+      metal_color:
+      - gold-tone
+      - black
+      - bronze-tone
+      - rose gold-tone
+      - iridescent rainbow
+    allow:
+      finish:
+      - polished
+      - matte
+      - satin
+  - when:
+      quantity:
+      - three
+    allow:
+      size:
+      - small
+      - medium
+      thickness:
+      - thin
+      - medium
+  - when:
+      quantity:
+      - one
+    allow:
+      decoration:
+      - none
+      - stone
+      - crystal
+      - pendant
+  - when:
+      decoration:
+      - none
+    allow:
+      decoration_color:
+      - none
+  - when:
+      decoration:
+      - stone
+      - crystal
+    allow:
+      decoration_color:
+      - transparent
+      - red
+      - blue
+      - green
+      - purple
+      - amber
+      - white
+      - black
+  - when:
+      decoration:
+      - pendant
+    allow:
+      decoration_color:
+      - transparent
+      - red
+      - blue
+      - green
+      - purple
+      - amber
+      - white
+      - black
+      - silver-tone
+      - gold-tone
+      - rose gold-tone
+      - bronze-tone
+  - when:
+      decoration:
+      - chain
+    allow:
+      decoration_color:
+      - silver-tone
+      - gold-tone
+      - rose gold-tone
+      - bronze-tone
+      - black
+      symmetry:
+      - asymmetric
+  description: The piercing jewelry shape is {shape}. It is {size} with {thickness} gauge, made of {material} in {metal_color}
+    color with a {finish} finish. It has {tips}, {decoration}, and {decoration_color}. The design is {symmetry}. The exact
+    number of primary jewelry pieces is {quantity}.
+  views:
+    isolated:
+      prompt: Macro catalog product photograph of isolated piercing jewelry on a seamless pure white background. {description}
+        Arrange the complete pieces so their form, surface and decor are clear. Show only the jewelry, with no body part,
+        hands, props, text or logo.
+    anatomical-crop:
+      prompt: Photorealistic macro detail photograph tightly cropped to {placement}. {description} Show the jewelry in place
+        in healed piercings on adult anatomy, with natural skin texture and the surrounding local area in focus. Keep the
+        crop local, with no full face, hands, tools, blood, wounds, text, or logo. Show only the jewelry at the specified
+        placement.
+  modes:
+    isolated:
+    - isolated
+    anatomical-crop:
+    - anatomical-crop

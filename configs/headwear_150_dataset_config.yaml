@@ -1,0 +1,14 @@
+defaults:
+- headwear_dataset_config
+- _self_
+dataset:
+  n: 24
+  output_dir: headwear_150_dataset
+  seed: 17
+backend: minimax
+postprocess:
+  passport_crop: false
+  haar_check: false
+  output_size:
+  - 150
+  - 150
