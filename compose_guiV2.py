@@ -78,7 +78,12 @@ from compose_categories import (
     save_categories,
     template_fields,
 )
-from compose_prompt import DEFAULT_PROMPT
+from compose_prompt import (
+    ACCESSORY_TRANSFER_PROMPT,
+    CAR_PORTRAIT_PROMPT,
+    DEFAULT_PROMPT,
+    FACE_TRANSFER_PROMPT,
+)
 from compose_selection import variant_paths
 from compose_v2_worker import preview_expression
 from composition_plan import (
@@ -180,6 +185,43 @@ def count_field(accessible_name: str) -> QLineEdit:
 
 def count_value(field: QLineEdit) -> int:
     return int(field.text()) if field.hasAcceptableInput() else 0
+
+
+class PhotoField(QWidget):
+    changed = Signal()
+
+    def __init__(self, placeholder: str, dialog_title: str = "Выбрать фото"):
+        super().__init__()
+        self.dialog_title = dialog_title
+        self.preview_size = 64
+        layout = QHBoxLayout(self)
+        layout.setContentsMargins(0, 0, 0, 0)
+        self.preview = QLabel()
+        self.preview.setFixedSize(self.preview_size, self.preview_size)
+        self.preview.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.preview.hide()
+        self.path = QLineEdit()
+        self.path.setReadOnly(True)
+        self.path.setPlaceholderText(placeholder)
+        choose = QPushButton("Выбрать фото…")
+        choose.clicked.connect(self.choose)
+        layout.addWidget(self.preview)
+        layout.addWidget(self.path, 1)
+        layout.addWidget(choose)
+
+    def choose(self) -> None:
+        filename, _ = QFileDialog.getOpenFileName(self, self.dialog_title, str(PROJECT), IMAGE_FILTER)
+        if filename:
+            self.set_path(filename)
+
+    def set_path(self, filename: str) -> None:
+        self.path.setText(str(Path(filename)))
+        self.preview.setPixmap(thumbnail(filename, self.preview_size))
+        self.preview.show()
+        self.changed.emit()
+
+    def value(self) -> str:
+        return self.path.text().strip()
 
 
 class DirectoryRow(QWidget):
@@ -758,6 +800,107 @@ class FileInputs(QWidget):
         return int(bool(self.portrait.text())) + sum(map(len, self.accessories()))
 
 
+class AccessoryTransferInputs(QWidget):
+    changed = Signal()
+
+    def __init__(self, categories: dict):
+        super().__init__()
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.setSpacing(12)
+        target, target_layout = panel("portraitBox")
+        target_layout.addWidget(label("Целевое фото (человек, на которого переносим)", "section"))
+        self.target = PhotoField("Выбери селфи целевого человека", "Выбрать целевое фото")
+        self.target.changed.connect(self.changed.emit)
+        target_layout.addWidget(self.target)
+        layout.addWidget(target)
+        source, source_layout = panel("portraitBox")
+        source_layout.addWidget(label("Исходное фото (человек с аксессуаром)", "section"))
+        self.source = PhotoField("Выбери селфи человека с аксессуаром", "Выбрать исходное фото")
+        self.source.changed.connect(self.changed.emit)
+        source_layout.addWidget(self.source)
+        layout.addWidget(source)
+        accessory, accessory_layout = panel("portraitBox")
+        accessory_layout.addWidget(label("Аксессуар из списка", "section"))
+        self.accessory = QComboBox()
+        self.accessory.setEditable(True)
+        self.accessory.setInsertPolicy(QComboBox.InsertPolicy.NoInsert)
+        self.accessory.setAccessibleName("Аксессуар для переноса")
+        self.accessory.lineEdit().setPlaceholderText("Выбери аксессуар из списка")
+        seen = set()
+        for key, category in categories.items():
+            if key in {"skin_feature", "face_tattoo"}:
+                continue
+            name = str(category.get("name") or key).strip()
+            if name and name.casefold() not in seen:
+                seen.add(name.casefold())
+                self.accessory.addItem(name)
+        self.accessory.setCurrentIndex(-1)
+        self.accessory.currentTextChanged.connect(lambda text: self.changed.emit())
+        accessory_layout.addWidget(self.accessory)
+        hint = label(
+            "Название выбранного аксессуара подставляется в промпт. Файл аксессуара не отправляется.",
+            "hint",
+        )
+        hint.setWordWrap(True)
+        accessory_layout.addWidget(hint)
+        layout.addWidget(accessory)
+        layout.addStretch(1)
+
+    def accessory_names(self) -> list[str]:
+        name = self.accessory.currentText().strip()
+        return [name] if name else []
+
+    def ready(self) -> bool:
+        return bool(self.target.value() and self.source.value() and self.accessory_names())
+
+
+class FaceTransferInputs(QWidget):
+    changed = Signal()
+
+    def __init__(self):
+        super().__init__()
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.setSpacing(12)
+        target, target_layout = panel("portraitBox")
+        target_layout.addWidget(label("Целевое фото (чью внешность сохраняем)", "section"))
+        self.target = PhotoField("Выбери селфи, на которое переносим лицо", "Выбрать целевое фото")
+        self.target.changed.connect(self.changed.emit)
+        target_layout.addWidget(self.target)
+        layout.addWidget(target)
+        source, source_layout = panel("portraitBox")
+        source_layout.addWidget(label("Исходное фото (откуда переносим лицо)", "section"))
+        self.source = PhotoField("Выбери селфи с нужным лицом", "Выбрать исходное фото")
+        self.source.changed.connect(self.changed.emit)
+        source_layout.addWidget(self.source)
+        layout.addWidget(source)
+        layout.addStretch(1)
+
+    def ready(self) -> bool:
+        return bool(self.target.value() and self.source.value())
+
+
+class CarPortraitInputs(QWidget):
+    changed = Signal()
+
+    def __init__(self):
+        super().__init__()
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.setSpacing(12)
+        portrait, portrait_layout = panel("portraitBox")
+        portrait_layout.addWidget(label("Выбранное лицо", "section"))
+        self.portrait = PhotoField("Выбери селфи человека", "Выбрать фото лица")
+        self.portrait.changed.connect(self.changed.emit)
+        portrait_layout.addWidget(self.portrait)
+        layout.addWidget(portrait)
+        layout.addStretch(1)
+
+    def ready(self) -> bool:
+        return bool(self.portrait.value())
+
+
 class ResultPreview(QLabel):
     image_clicked = Signal()
     side_margin_clicked = Signal()
@@ -971,8 +1114,12 @@ class ResultPanel(QWidget):
 
 
 class ModePage(QWidget):
-    def __init__(self, inputs: FolderInputs | FileInputs, output: Path, output_hint: str):
+    def __init__(
+        self, inputs: QWidget, output: Path, output_hint: str,
+        default_prompt: str = DEFAULT_PROMPT,
+    ):
         super().__init__()
+        self.default_prompt = default_prompt
         layout = QHBoxLayout(self)
         layout.setContentsMargins(0, 12, 0, 0)
         layout.setSpacing(14)
@@ -992,10 +1139,10 @@ class ModePage(QWidget):
         self.gallery.center.addWidget(prompt_panel)
         prompt_toolbar.addWidget(label("Промпт", "section"), 1)
         reset = QPushButton("Вернуть исходный")
-        reset.clicked.connect(lambda: self.prompt.setPlainText(DEFAULT_PROMPT))
+        reset.clicked.connect(lambda: self.prompt.setPlainText(self.default_prompt))
         prompt_toolbar.addWidget(reset)
         prompt_layout.addLayout(prompt_toolbar)
-        self.prompt = QPlainTextEdit(DEFAULT_PROMPT)
+        self.prompt = QPlainTextEdit(default_prompt)
         self.prompt.setAccessibleName("Промпт")
         self.prompt.setToolTip("Задай общие инструкции для портрета. Compose сам подпишет изображения и добавит инструкции для выбранных референсов.")
         self.prompt_stack = QStackedWidget()
@@ -1081,7 +1228,7 @@ class ComposeWindow(QMainWindow):
         heading = QVBoxLayout()
         heading.setSpacing(2)
         heading.addWidget(label("Сборка портретов", "title"))
-        heading.addWidget(label("Примерка аксессуаров по референсам", "subtitle"))
+        heading.addWidget(label("Примерка аксессуаров, перенос лица и портреты по референсам", "subtitle"))
         header.addLayout(heading, 1)
         model_row = QHBoxLayout()
         model_row.addWidget(label("Модель", "hint"))
@@ -1100,11 +1247,29 @@ class ComposeWindow(QMainWindow):
 
         self.folders = FolderInputs(self.categories)
         self.files = FileInputs()
-        self.folder_page = ModePage(self.folders, PROJECT / "compose_runs", "Каждый запуск создаёт подпапку с PNG и планом.")
-        self.file_page = ModePage(self.files, PROJECT / "quick_compositions", "Каждый запуск сохраняет PNG в отдельной подпапке.")
+        self.accessory_inputs = AccessoryTransferInputs(self.categories)
+        self.face_inputs = FaceTransferInputs()
+        self.car_inputs = CarPortraitInputs()
+        output_hint = "Каждый запуск сохраняет PNG в отдельной подпапке."
+        self.folder_page = ModePage(self.folders, PROJECT / "compose_runs",
+                                    "Каждый запуск создаёт подпапку с PNG и планом.")
+        self.file_page = ModePage(self.files, PROJECT / "quick_compositions", output_hint)
+        self.accessory_page = ModePage(
+            self.accessory_inputs, PROJECT / "quick_compositions", output_hint, ACCESSORY_TRANSFER_PROMPT,
+        )
+        self.face_page = ModePage(
+            self.face_inputs, PROJECT / "quick_compositions", output_hint, FACE_TRANSFER_PROMPT,
+        )
+        self.car_page = ModePage(
+            self.car_inputs, PROJECT / "quick_compositions", output_hint, CAR_PORTRAIT_PROMPT,
+        )
+        self.pages = [self.folder_page, self.file_page, self.accessory_page, self.face_page, self.car_page]
         self.tabs = QTabWidget()
         self.tabs.addTab(self.folder_page, "Массовая генерация")
         self.tabs.addTab(self.file_page, "Одиночная генерация")
+        self.tabs.addTab(self.accessory_page, "Перенос аксессуара")
+        self.tabs.addTab(self.face_page, "Перенос лица")
+        self.tabs.addTab(self.car_page, "Лицо в машине за стеклом")
         layout.addWidget(self.tabs, 1)
 
         footer = QHBoxLayout()
@@ -1136,10 +1301,6 @@ class ComposeWindow(QMainWindow):
         self.log.setFixedHeight(104)
         layout.addWidget(self.log)
         self.tabs.currentChanged.connect(self.update_summary)
-        self.folders.changed.connect(self.update_summary)
-        self.files.changed.connect(self.update_summary)
-        self.folder_page.repeats.textChanged.connect(self.update_summary)
-        self.file_page.repeats.textChanged.connect(self.update_summary)
         self.preview_timer = QTimer(self)
         self.preview_timer.setSingleShot(True)
         self.preview_timer.setInterval(250)
@@ -1150,9 +1311,10 @@ class ComposeWindow(QMainWindow):
         self.results_timer.timeout.connect(self.update_progress)
         self.tabs.currentChanged.connect(self.queue_prompt_preview)
         self.backend.currentIndexChanged.connect(self.queue_prompt_preview)
-        self.folders.changed.connect(self.queue_prompt_preview)
-        self.files.changed.connect(self.queue_prompt_preview)
-        for page in (self.folder_page, self.file_page):
+        for page in self.pages:
+            page.inputs.changed.connect(self.update_summary)
+            page.inputs.changed.connect(self.queue_prompt_preview)
+            page.repeats.textChanged.connect(self.update_summary)
             page.gallery.current.clicked.connect(lambda checked=False, page=page: self.show_current(page))
             page.gallery.history.clicked.connect(lambda checked=False, page=page: self.open_history(page))
             page.prompt.textChanged.connect(self.queue_prompt_preview)
@@ -1175,13 +1337,40 @@ class ComposeWindow(QMainWindow):
                 "categories": self.categories}
         if page is self.folder_page:
             data["sources"] = self.folders.sources()
-        else:
+        elif page is self.file_page:
             portrait = self.files.portrait.text().strip()
             if not portrait:
                 raise ValueError("Выбери якорный портрет.")
             if data["backend"] == "minimax" and self.files.count() > MINIMAX_REFERENCE_LIMIT:
                 raise ValueError(f"MiniMax принимает до {MINIMAX_REFERENCE_LIMIT} файлов за запрос.")
             data.update(portrait=portrait, accessories=self.files.accessories())
+        elif page is self.accessory_page:
+            target = self.accessory_inputs.target.value()
+            source = self.accessory_inputs.source.value()
+            accessory_names = self.accessory_inputs.accessory_names()
+            if not target:
+                raise ValueError("Выбери целевое фото человека.")
+            if not source:
+                raise ValueError("Выбери исходное фото человека с аксессуаром.")
+            if not accessory_names:
+                raise ValueError("Выбери аксессуар из списка.")
+            data.update(task="accessory_transfer", target=target, source=source,
+                        accessory_names=accessory_names)
+        elif page is self.face_page:
+            target = self.face_inputs.target.value()
+            source_face = self.face_inputs.source.value()
+            if not target:
+                raise ValueError("Выбери целевое фото человека.")
+            if not source_face:
+                raise ValueError("Выбери исходное фото лица.")
+            data.update(task="face_transfer", target=target, source_face=source_face)
+        elif page is self.car_page:
+            portrait = self.car_inputs.portrait.value()
+            if not portrait:
+                raise ValueError("Выбери фото лица.")
+            data.update(task="car_portrait", portrait=portrait)
+        else:
+            raise ValueError("Неизвестная вкладка.")
         return data
 
     def update_prompt_preview(self) -> None:
@@ -1214,10 +1403,14 @@ class ComposeWindow(QMainWindow):
 
     def open_history(self, target: ModePage) -> None:
         runs: dict[Path, list[Path]] = {}
-        for page in (self.folder_page, self.file_page):
+        seen_directories: set[Path] = set()
+        for page in self.pages:
             if not (output := page.output.text().strip()):
                 continue
             directory = Path(output).expanduser().resolve()
+            if directory in seen_directories:
+                continue
+            seen_directories.add(directory)
             for folder in directory.glob("compose_*"):
                 if folder == self.job_dir or not folder.is_dir():
                     continue
@@ -1239,16 +1432,24 @@ class ComposeWindow(QMainWindow):
             target.gallery.show_run(runs[run], "", history_name=run.name)
 
     def update_summary(self) -> None:
-        repeats = count_value(self.tabs.currentWidget().repeats)
+        page = self.tabs.currentWidget()
+        repeats = count_value(page.repeats)
         if not repeats:
             text = "Укажи число вариантов"
-        elif self.tabs.currentIndex() == 0:
+        elif page is self.folder_page:
             combinations = self.folders.total()
             text = f"Комбинаций  {combinations:,}  ·  PNG  {combinations * repeats:,}"
             if not self.folders.ready():
                 text = "Выбери папки и укажи количество"
-        else:
+        elif page is self.file_page:
             text = f"Итоговых PNG  {repeats:,}" if self.files.portrait.text() else "Выбери якорный портрет"
+        elif page is self.accessory_page:
+            text = (f"Итоговых PNG  {repeats:,}" if self.accessory_inputs.ready()
+                    else "Выбери два фото и аксессуар из списка")
+        elif page is self.face_page:
+            text = f"Итоговых PNG  {repeats:,}" if self.face_inputs.ready() else "Выбери два фото"
+        else:
+            text = f"Итоговых PNG  {repeats:,}" if self.car_inputs.ready() else "Выбери фото лица"
         self.summary.setText(text.replace(",", " "))
 
     def start_job(self) -> None:
@@ -1306,7 +1507,7 @@ class ComposeWindow(QMainWindow):
         self.process.closeWriteChannel()
 
     def set_busy(self, state: bool) -> None:
-        for page in (self.folder_page, self.file_page):
+        for page in self.pages:
             for control in (page.inputs, page.repeats, page.output, page.output_picker):
                 control.setEnabled(not state)
         self.backend.setEnabled(not state)

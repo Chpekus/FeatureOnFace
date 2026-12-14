@@ -16,6 +16,27 @@ DEFAULT_PROMPT = (
     "Preserve the person's existing accessories except where a requested edit replaces one. "
     "Keep a clean white studio background, soft even lighting, and no text or decorative elements."
 )
+ACCESSORY_TRANSFER_PROMPT = (
+    "Create a single photorealistic selfie-style portrait. Transfer the selected accessory onto the target person "
+    "from Image A while preserving the target person's identity, face, hairstyle, skin tone, expression, pose, "
+    "clothing, lighting, background, and selfie framing. Keep the result natural and photorealistic, with no text "
+    "or decorative elements."
+)
+FACE_TRANSFER_PROMPT = (
+    "Create a single photorealistic selfie-style portrait. Replace the face of the person in Image A with the face "
+    "from Image B while preserving the target person's pose, hairstyle, body, clothing, lighting, background, and "
+    "selfie framing. Match the target skin tone, lighting, and expression naturally. No text or decorative elements."
+)
+CAR_PORTRAIT_PROMPT = (
+    "Create a single photorealistic selfie-style photo of the selected person sitting in a car behind the closed car "
+    "window glass. Preserve the person's identity and facial features from the reference selfie. Show realistic glass "
+    "reflections and the car interior, with the face clearly recognizable. No text or decorative elements."
+)
+TASK_PROMPTS = {
+    "accessory_transfer": ACCESSORY_TRANSFER_PROMPT,
+    "face_transfer": FACE_TRANSFER_PROMPT,
+    "car_portrait": CAR_PORTRAIT_PROMPT,
+}
 PIERCING_SIDES = ("auto", "left", "right")
 NUMBER_WORDS = {
     name: value for value, name in enumerate((
@@ -274,6 +295,95 @@ def facial_feature_instruction(kind: str, images: str, row: dict[str, str], item
     )
 
 
+def task_prompt_parts(
+    task: str, base: str, references: list[dict], accessory_names: list[str] | None = None,
+) -> list[str]:
+    if task not in TASK_PROMPTS:
+        raise ValueError(f"Unknown task {task!r}.")
+    names = [str(name).strip() for name in (accessory_names or []) if str(name).strip()]
+    if task == "accessory_transfer" and not names:
+        raise ValueError("Accessory transfer needs the accessory name.")
+    name_text = ", ".join(f'"{name}"' for name in names)
+    blocks = []
+    roles: dict[str, list[str]] = {}
+    next_index = 1
+    for ref in references:
+        labels = [image_name(index) for index in range(next_index, next_index + len(ref["frames"]))]
+        next_index += len(labels)
+        images = " and ".join(labels)
+        role = ref.get("role") or ""
+        roles.setdefault(role, []).extend(labels)
+        if role == "anchor":
+            if task == "accessory_transfer":
+                blocks.append(
+                    f"{labels[0]} is the target selfie. Preserve this person's identity, face, facial features, "
+                    "hairstyle, skin tone, expression, head pose, body, clothing, lighting, background, and selfie "
+                    "framing. Transfer the requested accessory onto this person."
+                )
+            elif task == "face_transfer":
+                blocks.append(
+                    f"{labels[0]} is the target selfie. Preserve this person's head pose, gaze, expression, hairstyle, "
+                    "body, clothing, lighting, background, and selfie framing; replace only the face."
+                )
+            elif task == "car_portrait":
+                blocks.append(
+                    f"{labels[0]} is the selected face reference. Preserve this person's identity and facial features."
+                )
+        elif role == "accessory_source":
+            blocks.append(
+                f"{images} is the source selfie of the person wearing the accessory to transfer: {name_text}. "
+                f"Take only this accessory from {images}. Do not copy the source person's face, identity, hair, body, "
+                "clothing, pose, or background onto the target."
+            )
+        elif role == "face_source":
+            blocks.append(
+                f"{images} is the source face reference. Transfer the face and facial identity from {images} onto "
+                "the person in Image A. Do not copy the source person's background, clothing, pose, or hairstyle."
+            )
+        else:
+            blocks.append(f"{images} is a reference image for this {task.replace('_', ' ')} task.")
+    if task == "accessory_transfer":
+        target = roles.get("anchor", [""])[0]
+        source = " and ".join(roles.get("accessory_source", [])) or "the source selfie"
+        if not roles.get("anchor") or not roles.get("accessory_source"):
+            raise ValueError("Accessory transfer needs a target photo and a source person photo.")
+        blocks.append(
+            f"Transfer the accessory named {name_text} from the source person in {source} onto the target person "
+            f"in {target}, recreating it directly as it appears in the source photo. Place the accessory exactly once "
+            "in the matching natural position on the target person's body or face, with realistic scale, perspective, "
+            "orientation, contact shadows, and occlusion by hair, ears, or clothing. Preserve the target person's "
+            "face, identity, skin tone, hairstyle, body, clothing, background, and selfie framing. Do not copy the "
+            "source person's face, hairstyle, body, clothing, pose, or background, and do not add other accessories."
+        )
+    elif task == "face_transfer":
+        target = roles.get("anchor", [""])[0]
+        source = " and ".join(roles.get("face_source", [])) or "the source face reference"
+        if not roles.get("anchor") or not roles.get("face_source"):
+            raise ValueError("Face transfer needs a target photo and a source face photo.")
+        blocks.append(
+            f"Replace the face of the person in {target} with the face of the person in {source}. Preserve the target "
+            "head pose, angle, gaze direction, expression, hairstyle, body, clothing, lighting, background, and selfie "
+            "framing. Blend the transferred face naturally with matching skin tone, lighting, shadows, and realistic "
+            "skin texture. Do not copy the source person's background, clothing, pose, or hairstyle, keep only one "
+            "person, and do not add text."
+        )
+    elif task == "car_portrait":
+        face = roles.get("anchor", [""])[0]
+        if not roles.get("anchor"):
+            raise ValueError("Car portrait needs a selected face photo.")
+        blocks.append(
+            f"Generate a new photorealistic selfie-style photo of the same person from {face} sitting inside a car, "
+            "seen through the closed car window glass. Keep the person's face clearly visible and recognizable behind "
+            "the glass. Show realistic glass reflections, subtle tint, glare, and transparency, with the car interior "
+            "(seat, headrest, door frame, window) visible around the person. The person sits naturally in the car seat "
+            "and looks toward the camera. Keep a single person, natural lighting, realistic skin and glass texture, "
+            "and selfie-style framing. No text, watermark, or extra people."
+        )
+    if base.strip():
+        blocks.insert(0, base.strip())
+    return blocks
+
+
 class ComposePrompt:
     def __init__(self, side: str = "auto", use_accessory_prompt: bool = False):
         if side not in PIERCING_SIDES:
@@ -339,3 +449,18 @@ class ComposePrompt:
         if base := remove_mismatched_piercing_clauses(base, image_kinds):
             paragraphs.insert(0, base)
         return "\n\n".join(paragraphs), placements
+
+
+class OptionPrompt(ComposePrompt):
+    def __init__(
+        self, task: str, side: str = "auto", use_accessory_prompt: bool = False,
+        accessory_names: list[str] | None = None,
+    ):
+        super().__init__(side, use_accessory_prompt)
+        if task not in TASK_PROMPTS:
+            raise ValueError(f"Unknown task {task!r}.")
+        self.task = task
+        self.accessory_names = list(accessory_names or [])
+
+    def build(self, base: str, references: list[dict], seed: int) -> tuple[str, list[dict]]:
+        return "\n\n".join(task_prompt_parts(self.task, base, references, self.accessory_names)), []

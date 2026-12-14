@@ -11,12 +11,14 @@ from pprint import pformat
 from string import Formatter
 
 from compose_prompt import (
+    TASK_PROMPTS,
     ComposePrompt,
     anatomical_instruction,
     image_name,
     parse_quantity,
     quantity_constraints,
     remove_mismatched_piercing_clauses,
+    task_prompt_parts,
     visual_description,
 )
 from compose_selection import run_selection, selection_records, variant_paths
@@ -40,10 +42,26 @@ def literal(text: str) -> str:
 class MetadataPrompt(ComposePrompt):
     def __init__(self, request: dict):
         super().__init__(request.get("piercing_side", "auto"))
+        self.task = request.get("task", "compose")
+        if self.task != "compose" and self.task not in TASK_PROMPTS:
+            raise ValueError(f"Неизвестный режим: {self.task}")
         self.categories = request["categories"]
+        self.accessory_names = request.get("accessory_names") or []
         self.expression = ""
 
+    def build_task(self, base: str, references: list[dict]) -> tuple[str, list[dict]]:
+        blocks = [
+            literal(block)
+            for block in task_prompt_parts(self.task, base, references, self.accessory_names)
+        ]
+        template = "\n\n".join(blocks)
+        lines = "\n    ".join(repr(line) for line in template.splitlines(keepends=True))
+        self.expression = f"(\n    {lines}\n)"
+        return template.format_map({}), []
+
     def build(self, base: str, references: list[dict], seed: int) -> tuple[str, list[dict]]:
+        if self.task != "compose":
+            return self.build_task(base, references)
         blocks = []
         placements = []
         values = {}
