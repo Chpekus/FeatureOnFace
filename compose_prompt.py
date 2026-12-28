@@ -17,10 +17,10 @@ DEFAULT_PROMPT = (
     "Keep a clean white studio background, soft even lighting, and no text or decorative elements."
 )
 ACCESSORY_TRANSFER_PROMPT = (
-    "Create a single photorealistic selfie-style portrait. Transfer the selected accessory onto the target person "
-    "from Image A while preserving the target person's identity, face, hairstyle, skin tone, expression, pose, "
-    "clothing, lighting, background, and selfie framing. Keep the result natural and photorealistic, with no text "
-    "or decorative elements."
+    "Create a single photorealistic selfie-style portrait. Transfer the selected accessory or accessories onto the "
+    "target person in Image A while preserving the target person's identity, face, hairstyle, skin tone, expression, "
+    "pose, clothing, lighting, background, and selfie framing. Keep the result natural and photorealistic, with no "
+    "text or decorative elements."
 )
 FACE_TRANSFER_PROMPT = (
     "Create a single photorealistic selfie-style portrait. Replace the face of the person in Image A with the face "
@@ -295,6 +295,13 @@ def facial_feature_instruction(kind: str, images: str, row: dict[str, str], item
     )
 
 
+def quoted_names(names: list[str]) -> str:
+    quoted = [f'"{name}"' for name in names]
+    if len(quoted) <= 1:
+        return "".join(quoted)
+    return f"{', '.join(quoted[:-1])} and {quoted[-1]}"
+
+
 def task_prompt_parts(
     task: str, base: str, references: list[dict], accessory_names: list[str] | None = None,
 ) -> list[str]:
@@ -302,8 +309,10 @@ def task_prompt_parts(
         raise ValueError(f"Unknown task {task!r}.")
     names = [str(name).strip() for name in (accessory_names or []) if str(name).strip()]
     if task == "accessory_transfer" and not names:
-        raise ValueError("Accessory transfer needs the accessory name.")
-    name_text = ", ".join(f'"{name}"' for name in names)
+        raise ValueError("Accessory transfer needs at least one accessory name.")
+    name_text = quoted_names(names)
+    single_accessory = len(names) == 1
+    requested_items = "the requested accessory" if single_accessory else "the requested accessories"
     blocks = []
     roles: dict[str, list[str]] = {}
     next_index = 1
@@ -318,7 +327,7 @@ def task_prompt_parts(
                 blocks.append(
                     f"{labels[0]} is the target selfie. Preserve this person's identity, face, facial features, "
                     "hairstyle, skin tone, expression, head pose, body, clothing, lighting, background, and selfie "
-                    "framing. Transfer the requested accessory onto this person."
+                    f"framing. Transfer {requested_items} onto this person."
                 )
             elif task == "face_transfer":
                 blocks.append(
@@ -330,10 +339,13 @@ def task_prompt_parts(
                     f"{labels[0]} is the selected face reference. Preserve this person's identity and facial features."
                 )
         elif role == "accessory_source":
+            selected = "the accessory" if single_accessory else "the accessories"
+            selected_these = "this accessory" if single_accessory else "these accessories"
             blocks.append(
-                f"{images} is the source selfie of the person wearing the accessory to transfer: {name_text}. "
-                f"Take only this accessory from {images}. Do not copy the source person's face, identity, hair, body, "
-                "clothing, pose, or background onto the target."
+                f"{images} is the source selfie of the person wearing {selected} to transfer: {name_text}. "
+                f"Take only {selected_these} from {images}; ignore any other accessories worn by the source person. "
+                "Do not copy the source person's face, identity, hair, body, clothing, pose, or background onto the "
+                "target."
             )
         elif role == "face_source":
             blocks.append(
@@ -347,13 +359,21 @@ def task_prompt_parts(
         source = " and ".join(roles.get("accessory_source", [])) or "the source selfie"
         if not roles.get("anchor") or not roles.get("accessory_source"):
             raise ValueError("Accessory transfer needs a target photo and a source person photo.")
+        selected = "the accessory" if single_accessory else "the accessories"
+        pronoun = "it" if single_accessory else "them"
+        appearance = "it appears" if single_accessory else "they appear"
+        visibility = (
+            "The requested accessory must be visible" if single_accessory
+            else "All requested accessories must be visible"
+        )
         blocks.append(
-            f"Transfer the accessory named {name_text} from the source person in {source} onto the target person "
-            f"in {target}, recreating it directly as it appears in the source photo. Place the accessory exactly once "
-            "in the matching natural position on the target person's body or face, with realistic scale, perspective, "
-            "orientation, contact shadows, and occlusion by hair, ears, or clothing. Preserve the target person's "
-            "face, identity, skin tone, hairstyle, body, clothing, background, and selfie framing. Do not copy the "
-            "source person's face, hairstyle, body, clothing, pose, or background, and do not add other accessories."
+            f"Transfer {selected} named {name_text} from the source person in {source} onto the target person "
+            f"in {target}, recreating {pronoun} directly as {appearance} in the source photo. Place each requested "
+            "accessory exactly once in the matching natural position on the target person's body or face, with "
+            "realistic scale, perspective, orientation, contact shadows, and occlusion by hair, ears, or clothing. "
+            f"{visibility} on the target person. Preserve the target person's face, identity, skin tone, hairstyle, "
+            "body, clothing, background, and selfie framing. Do not copy the source person's face, hairstyle, body, "
+            "clothing, pose, or background, and do not add accessories other than the requested ones."
         )
     elif task == "face_transfer":
         target = roles.get("anchor", [""])[0]

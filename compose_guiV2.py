@@ -821,12 +821,13 @@ class AccessoryTransferInputs(QWidget):
         source_layout.addWidget(self.source)
         layout.addWidget(source)
         accessory, accessory_layout = panel("portraitBox")
-        accessory_layout.addWidget(label("Аксессуар из списка", "section"))
-        self.accessory = QComboBox()
-        self.accessory.setEditable(True)
-        self.accessory.setInsertPolicy(QComboBox.InsertPolicy.NoInsert)
-        self.accessory.setAccessibleName("Аксессуар для переноса")
-        self.accessory.lineEdit().setPlaceholderText("Выбери аксессуар из списка")
+        accessory_layout.addWidget(label("Аксессуары из списка", "section"))
+        self.list = QListWidget()
+        self.list.setAccessibleName("Аксессуары для переноса")
+        self.list.setMinimumHeight(56)
+        self.list.setMaximumHeight(180)
+        self.list.setTextElideMode(Qt.TextElideMode.ElideRight)
+        self.list.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         seen = set()
         for key, category in categories.items():
             if key in {"skin_feature", "face_tattoo"}:
@@ -834,12 +835,23 @@ class AccessoryTransferInputs(QWidget):
             name = str(category.get("name") or key).strip()
             if name and name.casefold() not in seen:
                 seen.add(name.casefold())
-                self.accessory.addItem(name)
-        self.accessory.setCurrentIndex(-1)
-        self.accessory.currentTextChanged.connect(lambda text: self.changed.emit())
-        accessory_layout.addWidget(self.accessory)
+                item = QListWidgetItem(name)
+                item.setFlags(
+                    Qt.ItemFlag.ItemIsEnabled | Qt.ItemFlag.ItemIsSelectable | Qt.ItemFlag.ItemIsUserCheckable
+                )
+                item.setCheckState(Qt.CheckState.Unchecked)
+                item.setData(Qt.ItemDataRole.UserRole, name)
+                self.list.addItem(item)
+        self.list.itemChanged.connect(lambda item: self.changed.emit())
+        accessory_layout.addWidget(self.list)
+        self.custom = QLineEdit()
+        self.custom.setAccessibleName("Другие аксессуары")
+        self.custom.setPlaceholderText("Другие аксессуары через запятую")
+        self.custom.textChanged.connect(lambda text: self.changed.emit())
+        accessory_layout.addWidget(self.custom)
         hint = label(
-            "Название выбранного аксессуара подставляется в промпт. Файл аксессуара не отправляется.",
+            "Отметь один или несколько аксессуаров. Их названия подставляются в промпт. Файлы аксессуаров не "
+            "отправляются.",
             "hint",
         )
         hint.setWordWrap(True)
@@ -848,8 +860,20 @@ class AccessoryTransferInputs(QWidget):
         layout.addStretch(1)
 
     def accessory_names(self) -> list[str]:
-        name = self.accessory.currentText().strip()
-        return [name] if name else []
+        names = [
+            str(item.data(Qt.ItemDataRole.UserRole))
+            for item in (self.list.item(i) for i in range(self.list.count()))
+            if item.checkState() == Qt.CheckState.Checked
+        ]
+        names.extend(part.strip() for part in self.custom.text().split(",") if part.strip())
+        seen = set()
+        unique = []
+        for name in names:
+            key = name.casefold()
+            if key not in seen:
+                seen.add(key)
+                unique.append(name)
+        return unique
 
     def ready(self) -> bool:
         return bool(self.target.value() and self.source.value() and self.accessory_names())
@@ -1353,7 +1377,7 @@ class ComposeWindow(QMainWindow):
             if not source:
                 raise ValueError("Выбери исходное фото человека с аксессуаром.")
             if not accessory_names:
-                raise ValueError("Выбери аксессуар из списка.")
+                raise ValueError("Выбери хотя бы один аксессуар.")
             data.update(task="accessory_transfer", target=target, source=source,
                         accessory_names=accessory_names)
         elif page is self.face_page:
@@ -1445,7 +1469,7 @@ class ComposeWindow(QMainWindow):
             text = f"Итоговых PNG  {repeats:,}" if self.files.portrait.text() else "Выбери якорный портрет"
         elif page is self.accessory_page:
             text = (f"Итоговых PNG  {repeats:,}" if self.accessory_inputs.ready()
-                    else "Выбери два фото и аксессуар из списка")
+                    else "Выбери два фото и хотя бы один аксессуар")
         elif page is self.face_page:
             text = f"Итоговых PNG  {repeats:,}" if self.face_inputs.ready() else "Выбери два фото"
         else:
